@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library | Premium Library Management</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+                    </svg>
+                </div>
+                <span>Library</span>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#dashboard" class="nav-item active" id="nav-dash-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="#catalog" class="nav-item" id="nav-catalog-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+                    </svg>
+                    Catalog Items
+                </a>
+                <a href="#members" class="nav-item" id="nav-members-link">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.109A12.318 12.318 0 0 1 8.625 21c-2.302 0-4.474-.63-6.337-1.732v-.111c0-2.835 2.518-5.105 5.625-5.105a8.678 8.678 0 0 1 3.109.57m3.109-.57a8.678 8.678 0 0 0-3.109-.57c-2.368 0-4.526.609-6.386 1.685a4.125 4.125 0 0 0-3.328 3.978c0 0 0 .003 0 .007h17.25a3.376 3.376 0 0 0-.007-.008zM12 7.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19.5 8.25a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0z" />
+                    </svg>
+                    Members Directory
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="btn btn-secondary btn-block" id="btn-seed-data">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                        stroke="currentColor" class="icon-spin">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                    Seed Demo Data
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="top-bar">
+                <h1 id="page-title">Dashboard Overview</h1>
+                <div class="top-bar-actions">
+                    <button class="btn btn-primary" id="btn-action-borrow">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M7.5 7.5h-.75A2.25 2.25 0 0 0 4.5 9.75v7.5a2.25 2.25 0 0 0 2.25 2.25h7.5a2.25 2.25 0 0 0 2.25-2.25v-.75m0-3h.75A2.25 2.25 0 0 0 18 11.25v-7.5A2.25 2.25 0 0 0 15.75 1.5h-7.5A2.25 2.25 0 0 0 6 3.75v.75m3 3h.75A2.25 2.25 0 0 1 12 9.75v7.5A2.25 2.25 0 0 1 9.75 19.5h-7.5A2.25 2.25 0 0 1 0 17.25v-7.5A2.25 2.25 0 0 1 2.25 7.5h6.75Z" />
+                        </svg>
+                        Borrow Item
+                    </button>
+                    <button class="btn btn-secondary" id="btn-action-return">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+                        </svg>
+                        Return Item
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <section id="view-dashboard" class="content-view active">
+                <!-- Stats Row -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-blue">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+                            </svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-label">Total items</span>
+                            <span class="stat-val" id="stat-total-items">0</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon icon-orange">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0-4.5 4.5M21 7.5H7.5" />
+                            </svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-label">Borrowed Items</span>
+                            <span class="stat-val" id="stat-borrowed-items">0</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon icon-green">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+                            </svg>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-label">Active Members</span>
+                            <span class="stat-val" id="stat-active-members">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activities & Mini catalogs -->
+                <div class="dashboard-details">
+                    <div class="card panel">
+                        <div class="panel-header">
+                            <h2>Recently Added Items</h2>
+                            <a href="#catalog" class="link-more" id="link-more-items">View All</a>
+                        </div>
+                        <div class="list-container compact-list" id="dashboard-recent-items">
+                            <!-- JS injected items -->
+                            <p class="empty-state">No items added yet. Seed some demo data!</p>
+                        </div>
+                    </div>
+
+                    <div class="card panel">
+                        <div class="panel-header">
+                            <h2>Registered Members</h2>
+                            <a href="#members" class="link-more" id="link-more-members">View All</a>
+                        </div>
+                        <div class="list-container compact-list" id="dashboard-recent-members">
+                            <!-- JS injected members -->
+                            <p class="empty-state">No members registered yet.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Catalog Items View -->
+            <section id="view-catalog" class="content-view">
+                <div class="action-bar">
+                    <div class="search-box">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.637 10.637Z" />
+                        </svg>
+                        <input type="text" id="search-catalog-input"
+                            placeholder="Search by title, author, publisher...">
+                    </div>
+
+                    <div class="filter-group">
+                        <button class="btn btn-filter active" data-filter="all">All</button>
+                        <button class="btn btn-filter" data-filter="book">Books</button>
+                        <button class="btn btn-filter" data-filter="magazine">Magazines</button>
+                        <button class="btn btn-filter" data-filter="borrowed">Borrowed</button>
+                    </div>
+
+                    <button class="btn btn-primary" id="btn-add-item-trigger">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        Add Item
+                    </button>
+                </div>
+
+                <!-- Catalog Grid -->
+                <div class="grid-container" id="catalog-grid">
+                    <!-- JS injected cards -->
+                </div>
+            </section>
+
+            <!-- Members View -->
+            <section id="view-members" class="content-view">
+                <div class="action-bar">
+                    <div class="search-box">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.637 10.637Z" />
+                        </svg>
+                        <input type="text" id="search-members-input" placeholder="Search members by name or ID...">
+                    </div>
+                    <button class="btn btn-primary" id="btn-add-member-trigger">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v15m7.5-7.5h-15" />
+                        </svg>
+                        Register Member
+                    </button>
+                </div>
+
+                <!-- Members list grid -->
+                <div class="members-grid" id="members-list-grid">
+                    <!-- JS injected member cards -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Add Item Modal -->
+    <div class="modal-overlay" id="modal-add-item">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Add Library Item</h2>
+                <button class="modal-close-btn" id="btn-close-item-modal">&times;</button>
+            </div>
+            <form id="form-add-item">
+                <div class="form-group">
+                    <label>Item Type</label>
+                    <div class="toggle-switch-container">
+                        <input type="radio" id="type-book" name="itemType" value="book" checked>
+                        <label for="type-book" class="toggle-btn">Book</label>
+
+                        <input type="radio" id="type-magazine" name="itemType" value="magazine">
+                        <label for="type-magazine" class="toggle-btn">Magazine</label>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="input-item-id">Unique Item ID</label>
+                        <input type="text" id="input-item-id" required placeholder="e.g. B101, M205">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-item-title">Title</label>
+                        <input type="text" id="input-item-title" required placeholder="e.g. Design Patterns">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="input-item-creator" id="lbl-creator">Author</label>
+                    <input type="text" id="input-item-creator" required placeholder="e.g. Joshua Bloch">
+                </div>
+
+                <!-- Book fields -->
+                <div class="form-row" id="section-book-fields">
+                    <div class="form-group">
+                        <label for="input-book-isbn">ISBN</label>
+                        <input type="text" id="input-book-isbn" placeholder="e.g. 978-0134685991">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-book-pages">Page Count</label>
+                        <input type="number" id="input-book-pages" placeholder="e.g. 412">
+                    </div>
+                </div>
+
+                <!-- Magazine fields (hidden by default) -->
+                <div class="form-row hidden" id="section-magazine-fields">
+                    <div class="form-group">
+                        <label for="input-mag-issue">Issue Number</label>
+                        <input type="number" id="input-mag-issue" placeholder="e.g. 342">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-mag-date">Publication Date</label>
+                        <input type="text" id="input-mag-date" placeholder="e.g. June 2026">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-item-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add to Catalog</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Register Member Modal -->
+    <div class="modal-overlay" id="modal-add-member">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Register Library Member</h2>
+                <button class="modal-close-btn" id="btn-close-member-modal">&times;</button>
+            </div>
+            <form id="form-add-member">
+                <div class="form-group">
+                    <label>Member Type</label>
+                    <div class="toggle-switch-container">
+                        <input type="radio" id="type-student" name="memberType" value="student" checked>
+                        <label for="type-student" class="toggle-btn">Student</label>
+
+                        <input type="radio" id="type-staff" name="memberType" value="staff">
+                        <label for="type-staff" class="toggle-btn">Staff</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="input-member-id">Unique Member ID</label>
+                    <input type="text" id="input-member-id" required placeholder="e.g. S102, T501">
+                </div>
+
+                <div class="form-group">
+                    <label for="input-member-name">Full Name</label>
+                    <input type="text" id="input-member-name" required placeholder="e.g. John Doe">
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-member-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Register Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Borrow Item Modal -->
+    <div class="modal-overlay" id="modal-borrow">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Borrow a Library Item</h2>
+                <button class="modal-close-btn" id="btn-close-borrow-modal">&times;</button>
+            </div>
+            <form id="form-borrow">
+                <div class="form-group">
+                    <label for="select-borrow-member">Select Member</label>
+                    <select id="select-borrow-member" required>
+                        <option value="">-- Choose Member --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="select-borrow-item">Select Available Item</label>
+                    <select id="select-borrow-item" required>
+                        <option value="">-- Choose Item --</option>
+                    </select>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-borrow-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Process Borrow</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Return Item Modal -->
+    <div class="modal-overlay" id="modal-return">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Return a Library Item</h2>
+                <button class="modal-close-btn" id="btn-close-return-modal">&times;</button>
+            </div>
+            <form id="form-return">
+                <div class="form-group">
+                    <label for="select-return-member">Select Member</label>
+                    <select id="select-return-member" required>
+                        <option value="">-- Choose Member --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="select-return-item">Select Item to Return</label>
+                    <select id="select-return-item" required disabled>
+                        <option value="">-- Choose Member First --</option>
+                    </select>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-return-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Process Return</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Injection -->
+    <script type="module" src="/app.js"></script>
+</body>
+
+</html>
