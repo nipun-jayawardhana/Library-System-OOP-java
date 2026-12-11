@@ -42,6 +42,13 @@ function launch(command, args, options, pattern) {
         });
         const page = await request('/');
         assert.equal(page.status, 200); assert.match(await page.text(), /auth-form/);
+        // HTML can load while a proxy accidentally intercepts an imported module.
+        for (const path of ['/app.js', '/auth.js', '/api.js', '/registration.js']) {
+            const module = await request(path);
+            assert.equal(module.status, 200, `${path} must be served by Vite, not Java`);
+            assert.match(module.headers.get('content-type'), /javascript/);
+            assert.ok(!(await module.text()).includes('No context found for request'));
+        }
         const session = await request('/api/session');
         assert.equal(session.status, 401); assert.equal(await session.text(), 'Please sign in.');
         const details = { email: 'connection-test@example.com', name: 'Connection Test', password: 'test-password-123', memberType: 'student' };
@@ -60,7 +67,7 @@ function launch(command, args, options, pattern) {
         assert.ok(state.items.length > 0);
         assert.equal((await request('/api/logout', {}, cookie)).status, 200);
         assert.equal((await request('/api/session', undefined, cookie)).status, 401);
-        console.log('PASS: frontend HTML → Vite /api proxy → Java backend; registration, email verification, login cookies, authenticated library data and logout.');
+        console.log('PASS: frontend HTML and all JavaScript modules; Vite /api/ proxy → Java; registration, email verification, login cookies, authenticated library data and logout.');
     } finally {
         await Promise.all(children.map(child => child.exitCode === null ? new Promise(resolve => { child.once('exit', resolve); child.kill(); }) : Promise.resolve()));
         rmSync(directory, { recursive: true, force: true });
