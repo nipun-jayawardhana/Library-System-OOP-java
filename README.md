@@ -70,6 +70,7 @@ The mail transport uses implicit TLS with certificate/hostname validation (typic
 ```cmd
 node tests/auth.test.cjs
 node tests/frontend.test.cjs
+node tests/connection.test.cjs
 cd frontend
 npm run build
 ```
