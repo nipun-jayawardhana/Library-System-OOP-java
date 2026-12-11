@@ -1,3 +1,5 @@
+import { api, escapeHtml } from './api.js';
+import { parseMemberBatch } from './registration.js';
 // ==========================================
 // 1. OOP Core Domain Classes (Mirroring Java)
 // ==========================================
@@ -137,71 +139,47 @@ class Library {
         this.members = new Map();
     }
 
-    addItem(item) {
-        if (this.items.has(item.itemId)) {
-            showNotification(`Error: Item ID already exists: ${item.itemId}`, 'error');
+    async mutate(route, fields) {
+        try {
+            const state = await api(route, fields);
+            hydrate(state);
+            updateUI();
+            showNotification('Library updated successfully.', 'success');
+            return true;
+        } catch (error) {
+            showNotification(error.message, 'error');
+            // Another tab may have borrowed/returned the same item since our last load.
+            if (!document.getElementById('library-workspace').hidden) {
+                try { await refreshLibrary(); } catch { /* Preserve the original error. */ }
+            }
             return false;
         }
-        this.items.set(item.itemId, item);
-        showNotification(`Successfully added: "${item.title}"`, 'success');
-        return true;
+    }
+
+    addItem(item) {
+        return this.mutate('items', {
+            itemId: item.itemId, title: item.title, creator: item.creator,
+            type: item instanceof Book ? 'book' : 'magazine',
+            isbn: item.isbn ?? '', pageCount: item.pageCount ?? '',
+            issueNumber: item.issueNumber ?? '', publicationDate: item.publicationDate ?? ''
+        });
     }
 
     registerMember(member) {
-        if (this.members.has(member.memberId)) {
-            showNotification(`Error: Member ID already exists: ${member.memberId}`, 'error');
-            return false;
-        }
-        this.members.set(member.memberId, member);
-        showNotification(`Successfully registered member: ${member.name}`, 'success');
-        return true;
+        return this.mutate('members', {
+            memberId: member.memberId, name: member.name,
+            type: member instanceof StaffMember ? 'staff' : 'student'
+        });
     }
 
-    borrowItem(memberId, itemId) {
-        const member = this.members.get(memberId);
-        if (!member) {
-            showNotification("Error: Member not found.", "error");
-            return false;
-        }
-        const item = this.items.get(itemId);
-        if (!item) {
-            showNotification("Error: Item not found in catalog.", "error");
-            return false;
-        }
-
-        if (member.borrowItem(item)) {
-            showNotification(`${member.name} borrowed "${item.title}" successfully!`, 'success');
-            return true;
-        }
-        return false;
-    }
-
-    returnItem(memberId, itemId) {
-        const member = this.members.get(memberId);
-        if (!member) {
-            showNotification("Error: Member not found.", "error");
-            return false;
-        }
-        const item = this.items.get(itemId);
-        if (!item) {
-            showNotification("Error: Item not found in catalog.", "error");
-            return false;
-        }
-
-        if (member.returnItem(item)) {
-            showNotification(`Successfully returned: "${item.title}" from ${member.name}`, 'success');
-            return true;
-        } else {
-            showNotification("Error: This item was not borrowed by this member.", "error");
-            return false;
-        }
-    }
+    borrowItem(memberId, itemId) { return this.mutate('borrow', { memberId, itemId }); }
+    returnItem(memberId, itemId) { return this.mutate('return', { memberId, itemId }); }
 
     searchItems(query) {
         const results = [];
         const lowerQuery = query.toLowerCase();
         for (const item of this.items.values()) {
-            if (item.title.toLowerCase().includes(lowerQuery) || 
+            if (item.title.toLowerCase().includes(lowerQuery) ||
                 item.creator.toLowerCase().includes(lowerQuery) ||
                 item.itemId.toLowerCase().includes(lowerQuery)) {
                 results.push(item);
@@ -246,11 +224,11 @@ function navigateTo(viewId) {
     // Update page title header
     const titles = {
         dashboard: "Dashboard Overview",
-        catalog: "Catalog Catalog",
+        catalog: "Library Catalog",
         members: "Members Directory"
     };
     document.getElementById('page-title').textContent = titles[viewId] || "Library System";
-    
+
     // Auto-update rendering on navigations
     updateUI();
 }
@@ -271,43 +249,47 @@ document.getElementById('link-more-members').addEventListener('click', (e) => {
     navigateTo('members');
 });
 
-// Seed Data helper
-function seedData() {
-    // Clear first to prevent duplicates
+let currentUser = null;
+
+function hydrate(state) {
+    currentUser = state.user;
     myLibrary.items.clear();
     myLibrary.members.clear();
+    for (const record of state.items) {
+        const item = record.type === 'book'
+            ? new Book(record.itemId, record.title, record.creator, record.isbn, Number(record.pageCount))
+            : new Magazine(record.itemId, record.title, record.creator, Number(record.issueNumber), record.publicationDate);
+        item._isBorrowed = record.isBorrowed;
+        myLibrary.items.set(item.itemId, item);
+    }
+    for (const record of state.members) {
+        const member = record.type === 'staff' ? new StaffMember(record.memberId, record.name) : new StudentMember(record.memberId, record.name);
+        member._borrowedItems = record.borrowedItems.map(id => myLibrary.items.get(id)).filter(Boolean);
+        member.requestedType = record.requestedType ?? '';
+        myLibrary.members.set(member.memberId, member);
+    }
+    for (const id of ['btn-add-item-trigger', 'btn-add-member-trigger', 'btn-seed-data']) {
+        document.getElementById(id).hidden = currentUser.role !== 'admin';
+    }
+    document.getElementById('account-email').textContent = `${currentUser.email} (${currentUser.role})`;
+}
 
-    // Books
-    myLibrary.addItem(new Book("B01", "Effective Java", "Joshua Bloch", "978-0134685991", 412));
-    myLibrary.addItem(new Book("B02", "Clean Code", "Robert C. Martin", "978-0132350884", 464));
-    myLibrary.addItem(new Book("B03", "Design Patterns", "Erich Gamma", "978-0201633610", 395));
-    myLibrary.addItem(new Book("B04", "Head First Java", "Kathy Sierra", "978-1492037255", 720));
-
-    // Magazines
-    myLibrary.addItem(new Magazine("M01", "Wired Magazine", "Condé Nast", 342, "June 2026"));
-    myLibrary.addItem(new Magazine("M02", "National Geographic", "Disney Publishing", 1089, "May 2026"));
-
-    // Members
-    myLibrary.addItem(new Book("B05", "The Pragmatic Programmer", "Andy Hunt", "978-0135957059", 352));
-    const student1 = new StudentMember("S01", "Alice Smith");
-    const student2 = new StudentMember("S02", "Bob Johnson");
-    const staff1 = new StaffMember("T01", "Dr. Sarah Conner");
-
-    myLibrary.registerMember(student1);
-    myLibrary.registerMember(student2);
-    myLibrary.registerMember(staff1);
-
-    // Initial Borrows
-    student1.borrowItem(myLibrary.items.get("B02")); // Alice borrows Clean Code
-    staff1.borrowItem(myLibrary.items.get("M01")); // Dr. Sarah borrows Wired
-
+async function refreshLibrary() {
+    hydrate(await api('library'));
     updateUI();
 }
 
-// Add event listener to seed data button
-document.getElementById('btn-seed-data').addEventListener('click', () => {
-    seedData();
-    showNotification("Demo environment populated with default mock books, magazines and members!", "success");
+// Reset is explicitly confirmed because it replaces the shared catalog and loans.
+document.getElementById('btn-seed-data').addEventListener('click', async () => {
+    if (window.confirm('Reset the shared catalog to demo books and clear all loans? Login accounts and linked members will be kept.')) {
+        await myLibrary.mutate('reset', {});
+    }
+});
+
+window.addEventListener('focus', () => {
+    if (!document.getElementById('library-workspace').hidden) {
+        refreshLibrary().catch(error => showNotification(error.message, 'error'));
+    }
 });
 
 // Update Statistics & Elements
@@ -334,7 +316,7 @@ function updateUI() {
 function renderRecentItems(items) {
     const container = document.getElementById('dashboard-recent-items');
     container.innerHTML = '';
-    
+
     if (items.length === 0) {
         container.innerHTML = '<p class="empty-state">No items added yet.</p>';
         return;
@@ -347,8 +329,8 @@ function renderRecentItems(items) {
         div.className = 'compact-item';
         div.innerHTML = `
             <div class="compact-meta">
-                <span class="compact-title">${item.title}</span>
-                <span class="compact-subtitle">${item.creator} (${item instanceof Book ? 'Book' : 'Magazine'})</span>
+                <span class="compact-title">${escapeHtml(item.title)}</span>
+                <span class="compact-subtitle">${escapeHtml(item.creator)} (${item instanceof Book ? 'Book' : 'Magazine'})</span>
             </div>
             <span class="badge ${item.isBorrowed ? 'badge-magazine' : 'badge-book'}">${item.isBorrowed ? 'Borrowed' : 'Available'}</span>
         `;
@@ -359,7 +341,7 @@ function renderRecentItems(items) {
 function renderRecentMembers(members) {
     const container = document.getElementById('dashboard-recent-members');
     container.innerHTML = '';
-    
+
     if (members.length === 0) {
         container.innerHTML = '<p class="empty-state">No members registered yet.</p>';
         return;
@@ -371,8 +353,8 @@ function renderRecentMembers(members) {
         div.className = 'compact-item';
         div.innerHTML = `
             <div class="compact-meta">
-                <span class="compact-title">${member.name}</span>
-                <span class="compact-subtitle">ID: ${member.memberId} | Limit: ${member.getMaxBorrowLimit()}</span>
+                <span class="compact-title">${escapeHtml(member.name)}</span>
+                <span class="compact-subtitle">ID: ${escapeHtml(member.memberId)} | Limit: ${member.getMaxBorrowLimit()}</span>
             </div>
             <span class="member-type-badge ${member instanceof StudentMember ? 'type-student' : 'type-staff'}">${member.getMemberType()}</span>
         `;
@@ -422,12 +404,13 @@ function renderCatalogGrid() {
 
     items.forEach(item => {
         const isBook = item instanceof Book;
+        const canReturn = currentUser?.role === 'admin' || myLibrary.members.get(currentUser?.memberId)?.borrowedItems.some(loan => loan.itemId === item.itemId);
         const card = document.createElement('div');
         card.className = `item-card ${isBook ? 'type-book' : 'type-magazine'}`;
-        
-        const extraInfo = isBook 
-            ? `<span>ISBN: ${item.isbn}</span><span>Pages: ${item.pageCount}</span>` 
-            : `<span>Issue #: ${item.issueNumber}</span><span>Published: ${item.publicationDate}</span>`;
+
+        const extraInfo = isBook
+            ? `<span>ISBN: ${escapeHtml(item.isbn)}</span><span>Pages: ${escapeHtml(item.pageCount)}</span>`
+            : `<span>Issue #: ${escapeHtml(item.issueNumber)}</span><span>Published: ${escapeHtml(item.publicationDate)}</span>`;
 
         card.innerHTML = `
             <div class="item-badge-row">
@@ -438,17 +421,17 @@ function renderCatalogGrid() {
                 </span>
             </div>
             <div class="item-main-details">
-                <h3>${item.title}</h3>
-                <p class="item-author">${isBook ? 'By' : 'Pub:'} ${item.creator}</p>
+                <h3>${escapeHtml(item.title)}</h3>
+                <p class="item-author">${isBook ? 'By' : 'Pub:'} ${escapeHtml(item.creator)}</p>
                 <div class="item-extra-info">
-                    <span>ID: ${item.itemId}</span>
+                    <span>ID: ${escapeHtml(item.itemId)}</span>
                     ${extraInfo}
                 </div>
             </div>
             <div class="item-card-actions">
-                ${item.isBorrowed 
-                    ? `<button class="btn btn-secondary btn-block quick-return" data-id="${item.itemId}">Return</button>`
-                    : `<button class="btn btn-primary btn-block quick-borrow" data-id="${item.itemId}">Borrow</button>`
+                ${item.isBorrowed
+                    ? (canReturn ? `<button class="btn btn-secondary btn-block quick-return" data-id="${escapeHtml(item.itemId)}">Return</button>` : '<button class="btn btn-secondary btn-block" disabled>Checked out</button>')
+                    : `<button class="btn btn-primary btn-block quick-borrow" data-id="${escapeHtml(item.itemId)}">Borrow</button>`
                 }
             </div>
         `;
@@ -470,7 +453,7 @@ function renderMembersGrid() {
     grid.innerHTML = '';
 
     const query = searchMembersInput.value.toLowerCase();
-    const members = Array.from(myLibrary.members.values()).filter(m => 
+    const members = Array.from(myLibrary.members.values()).filter(m =>
         m.name.toLowerCase().includes(query) || m.memberId.toLowerCase().includes(query)
     );
 
@@ -503,8 +486,8 @@ function renderMembersGrid() {
                 <ul>
                     ${member.borrowedItems.map(item => `
                         <li>
-                            <span>${item.title}</span>
-                            <span class="item-id">${item.itemId}</span>
+                            <span>${escapeHtml(item.title)}</span>
+                            <span class="item-id">${escapeHtml(item.itemId)}</span>
                         </li>
                     `).join('')}
                 </ul>
@@ -513,12 +496,14 @@ function renderMembersGrid() {
 
         card.innerHTML = `
             <div class="member-header">
-                <div class="member-avatar">${initials}</div>
+                <div class="member-avatar">${escapeHtml(initials)}</div>
                 <span class="member-type-badge ${isStudent ? 'type-student' : 'type-staff'}">${member.getMemberType()}</span>
             </div>
             <div>
-                <h3>${member.name}</h3>
-                <span class="member-id">Member ID: ${member.memberId}</span>
+                <h3>${escapeHtml(member.name)}</h3>
+                <span class="member-id">Member ID: ${escapeHtml(member.memberId)}</span>
+                ${member.requestedType === 'staff' ? '<p>Staff registration awaiting administrator approval.</p>' : ''}
+                ${member.requestedType === 'staff' && currentUser?.role === 'admin' ? '<button type="button" class="btn btn-secondary approve-staff">Approve staff registration</button>' : ''}
             </div>
             <div class="borrow-progress-section">
                 <div class="progress-header">
@@ -535,6 +520,11 @@ function renderMembersGrid() {
             </div>
         `;
 
+        card.querySelector('.approve-staff')?.addEventListener('click', async event => {
+            event.target.disabled = true;
+            try { await myLibrary.mutate('approve-staff', { memberId: member.memberId }); }
+            finally { event.target.disabled = false; }
+        });
         grid.appendChild(card);
     });
 }
@@ -544,14 +534,19 @@ function populateFormDropdowns() {
     const borrowMemberSelect = document.getElementById('select-borrow-member');
     const borrowItemSelect = document.getElementById('select-borrow-item');
     const returnMemberSelect = document.getElementById('select-return-member');
+    const returnItemSelect = document.getElementById('select-return-item');
+    const selected = {
+        borrowMember: borrowMemberSelect.value, borrowItem: borrowItemSelect.value,
+        returnMember: returnMemberSelect.value, returnItem: returnItemSelect.value
+    };
 
     // Members dropdowns
     const membersList = Array.from(myLibrary.members.values());
-    
+
     // Reset but keep first option
     borrowMemberSelect.innerHTML = '<option value="">-- Choose Member --</option>';
     returnMemberSelect.innerHTML = '<option value="">-- Choose Member --</option>';
-    
+
     membersList.forEach(m => {
         const optionText = `${m.name} (${m.memberId} - ${m.getMemberType()})`;
         borrowMemberSelect.add(new Option(optionText, m.memberId));
@@ -565,6 +560,12 @@ function populateFormDropdowns() {
         const typeStr = item instanceof Book ? 'Book' : 'Magazine';
         borrowItemSelect.add(new Option(`${item.title} [ID: ${item.itemId}] (${typeStr})`, item.itemId));
     });
+    borrowMemberSelect.value = myLibrary.members.has(selected.borrowMember) ? selected.borrowMember : '';
+    borrowItemSelect.value = availableItems.some(item => item.itemId === selected.borrowItem) ? selected.borrowItem : '';
+    returnMemberSelect.value = myLibrary.members.has(selected.returnMember) ? selected.returnMember : '';
+    populateReturnItems();
+    const member = myLibrary.members.get(returnMemberSelect.value);
+    returnItemSelect.value = member?.borrowedItems.some(item => item.itemId === selected.returnItem) ? selected.returnItem : '';
 }
 
 // ==========================================
@@ -575,10 +576,10 @@ function populateFormDropdowns() {
 const returnMemberSelect = document.getElementById('select-return-member');
 const returnItemSelect = document.getElementById('select-return-item');
 
-returnMemberSelect.addEventListener('change', () => {
+function populateReturnItems() {
     const memberId = returnMemberSelect.value;
     returnItemSelect.innerHTML = '';
-    
+
     if (!memberId) {
         returnItemSelect.add(new Option('-- Choose Member First --', ''));
         returnItemSelect.disabled = true;
@@ -597,7 +598,8 @@ returnMemberSelect.addEventListener('change', () => {
     member.borrowedItems.forEach(item => {
         returnItemSelect.add(new Option(item.title, item.itemId));
     });
-});
+}
+returnMemberSelect.addEventListener('change', populateReturnItems);
 
 // Quick card actions
 function triggerQuickBorrow(itemId) {
@@ -614,24 +616,18 @@ function triggerQuickReturn(itemId) {
             break;
         }
     }
-    
+
     if (borrowingMember) {
         openModal(modalReturn);
         document.getElementById('select-return-member').value = borrowingMember.memberId;
-        
+
         // Trigger select event manually to populate items list
         const event = new Event('change');
         document.getElementById('select-return-member').dispatchEvent(event);
-        
+
         document.getElementById('select-return-item').value = itemId;
     } else {
-        // Fallback fallback return
-        const item = myLibrary.items.get(itemId);
-        if (item) {
-            item.returnItem();
-            updateUI();
-            showNotification(`Item "${item.title}" status reset to available.`, 'success');
-        }
+        showNotification('This item is borrowed by another member. Only that member or an administrator can return it.', 'error');
     }
 }
 
@@ -681,12 +677,14 @@ const lblCreator = document.getElementById('lbl-creator');
 const inputCreator = document.getElementById('input-item-creator');
 
 function toggleAddItemFields() {
+    for (const id of ['input-book-isbn', 'input-book-pages']) document.getElementById(id).disabled = !radBook.checked;
+    for (const id of ['input-mag-issue', 'input-mag-date']) document.getElementById(id).disabled = radBook.checked;
     if (radBook.checked) {
         sectBook.classList.remove('hidden');
         sectMag.classList.add('hidden');
         lblCreator.textContent = "Author";
         inputCreator.placeholder = "e.g. Joshua Bloch";
-        
+
         document.getElementById('input-book-isbn').required = true;
         document.getElementById('input-book-pages').required = true;
         document.getElementById('input-mag-issue').required = false;
@@ -696,7 +694,7 @@ function toggleAddItemFields() {
         sectMag.classList.remove('hidden');
         lblCreator.textContent = "Publisher";
         inputCreator.placeholder = "e.g. Condé Nast";
-        
+
         document.getElementById('input-book-isbn').required = false;
         document.getElementById('input-book-pages').required = false;
         document.getElementById('input-mag-issue').required = true;
@@ -708,8 +706,32 @@ radBook.addEventListener('change', toggleAddItemFields);
 radMag.addEventListener('change', toggleAddItemFields);
 toggleAddItemFields(); // initial call
 
+// Block repeated submissions while a save is still in flight.
+function handleSubmit(id, handler) {
+    const form = document.getElementById(id);
+    let saving = false;
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (saving) return;
+        saving = true;
+        const button = form.querySelector('button[type="submit"]');
+        if (button) button.disabled = true;
+        try { await handler(event); }
+        catch (error) { showNotification(error.message, 'error'); }
+        finally { saving = false; if (button) button.disabled = false; }
+    });
+}
+
+handleSubmit('form-bulk-members', async () => {
+    const fields = parseMemberBatch(document.getElementById('input-bulk-members').value);
+    if (await myLibrary.mutate('members/bulk', fields)) {
+        document.getElementById('form-bulk-members').reset();
+        closeModal(modalAddMember);
+    }
+});
+
 // Submit Form: Add Item
-document.getElementById('form-add-item').addEventListener('submit', (e) => {
+handleSubmit('form-add-item', async (e) => {
     e.preventDefault();
     const itemId = document.getElementById('input-item-id').value.trim();
     const title = document.getElementById('input-item-title').value.trim();
@@ -727,7 +749,7 @@ document.getElementById('form-add-item').addEventListener('submit', (e) => {
         newItem = new Magazine(itemId, title, creator, issue, date);
     }
 
-    if (myLibrary.addItem(newItem)) {
+    if (await myLibrary.addItem(newItem)) {
         document.getElementById('form-add-item').reset();
         toggleAddItemFields();
         closeModal(modalAddItem);
@@ -736,7 +758,7 @@ document.getElementById('form-add-item').addEventListener('submit', (e) => {
 });
 
 // Submit Form: Register Member
-document.getElementById('form-add-member').addEventListener('submit', (e) => {
+handleSubmit('form-add-member', async (e) => {
     e.preventDefault();
     const id = document.getElementById('input-member-id').value.trim();
     const name = document.getElementById('input-member-name').value.trim();
@@ -749,7 +771,7 @@ document.getElementById('form-add-member').addEventListener('submit', (e) => {
         newMember = new StaffMember(id, name);
     }
 
-    if (myLibrary.registerMember(newMember)) {
+    if (await myLibrary.registerMember(newMember)) {
         document.getElementById('form-add-member').reset();
         closeModal(modalAddMember);
         updateUI();
@@ -757,12 +779,12 @@ document.getElementById('form-add-member').addEventListener('submit', (e) => {
 });
 
 // Submit Form: Borrow Item
-document.getElementById('form-borrow').addEventListener('submit', (e) => {
+handleSubmit('form-borrow', async (e) => {
     e.preventDefault();
     const memberId = document.getElementById('select-borrow-member').value;
     const itemId = document.getElementById('select-borrow-item').value;
 
-    if (myLibrary.borrowItem(memberId, itemId)) {
+    if (await myLibrary.borrowItem(memberId, itemId)) {
         document.getElementById('form-borrow').reset();
         closeModal(modalBorrow);
         updateUI();
@@ -770,12 +792,12 @@ document.getElementById('form-borrow').addEventListener('submit', (e) => {
 });
 
 // Submit Form: Return Item
-document.getElementById('form-return').addEventListener('submit', (e) => {
+handleSubmit('form-return', async (e) => {
     e.preventDefault();
     const memberId = document.getElementById('select-return-member').value;
     const itemId = document.getElementById('select-return-item').value;
 
-    if (myLibrary.returnItem(memberId, itemId)) {
+    if (await myLibrary.returnItem(memberId, itemId)) {
         document.getElementById('form-return').reset();
         closeModal(modalReturn);
         updateUI();
@@ -845,7 +867,9 @@ function showNotification(message, type = 'info') {
     }, 4000);
 }
 
-// Initialise System
-seedData();
-navigateTo('dashboard');
-updateUI();
+// Account access: initialize the workspace only after a server-verified session.
+import { initializeAuth } from './auth.js';
+initializeAuth(async () => {
+    await refreshLibrary();
+    navigateTo('dashboard');
+});

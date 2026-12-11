@@ -14,9 +14,50 @@
 </head>
 
 <body>
-    <div class="app-container">
+    <section id="auth-screen" class="auth-screen">
+        <div class="auth-card">
+            <span class="auth-brand">Library</span>
+            <h1 id="auth-title">Welcome back</h1>
+            <p id="auth-description">Sign in to open your library workspace.</p>
+            <form id="auth-form">
+                <div id="auth-name-group" hidden>
+                    <label for="auth-name">Full name</label>
+                    <input id="auth-name" type="text" autocomplete="name" maxlength="100">
+                </div>
+                <div id="auth-type-group" hidden>
+                    <label for="auth-member-type">Register as</label>
+                    <select id="auth-member-type">
+                        <option value="student">Student</option>
+                        <option value="staff">Staff — administrator approval required</option>
+                    </select>
+                </div>
+                <div id="auth-email-group">
+                <label for="auth-email">Email address</label>
+                <input id="auth-email" type="email" autocomplete="username" required maxlength="254" placeholder="you@example.com">
+                </div>
+                <div id="auth-password-group">
+                <label for="auth-password">Password</label>
+                <input id="auth-password" type="password" autocomplete="current-password" required minlength="8" maxlength="128">
+                </div>
+                <div id="auth-confirm-group" hidden>
+                    <label for="auth-confirm">Confirm password</label>
+                    <input id="auth-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128">
+                </div>
+                <p id="auth-message" role="status" aria-live="polite"></p>
+                <button id="auth-submit" class="btn btn-primary btn-block" type="submit">Sign in</button>
+            </form>
+            <button id="auth-toggle" class="auth-toggle" type="button">New here? Create an account</button>
+            <button id="auth-forgot" class="auth-toggle" type="button">Forgot password?</button>
+            <button id="auth-resend" class="auth-toggle" type="button">Resend verification email</button>
+        </div>
+    </section>
+    <div id="library-workspace" class="app-container" hidden>
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
+            <div class="account-controls">
+                <span id="account-email"></span>
+                <button id="auth-logout" class="btn btn-secondary" type="button">Sign out</button>
+            </div>
             <div class="brand">
                 <div class="brand-logo">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
@@ -273,7 +314,7 @@
                     </div>
                     <div class="form-group">
                         <label for="input-book-pages">Page Count</label>
-                        <input type="number" id="input-book-pages" placeholder="e.g. 412">
+                        <input type="number" id="input-book-pages" min="1" max="99999999" step="1" placeholder="e.g. 412">
                     </div>
                 </div>
 
@@ -281,7 +322,7 @@
                 <div class="form-row hidden" id="section-magazine-fields">
                     <div class="form-group">
                         <label for="input-mag-issue">Issue Number</label>
-                        <input type="number" id="input-mag-issue" placeholder="e.g. 342">
+                        <input type="number" id="input-mag-issue" min="1" max="99999999" step="1" placeholder="e.g. 342">
                     </div>
                     <div class="form-group">
                         <label for="input-mag-date">Publication Date</label>
@@ -331,6 +372,15 @@
                     <button type="submit" class="btn btn-primary">Register Member</button>
                 </div>
             </form>
+            <details class="bulk-members">
+                <summary>Register multiple members</summary>
+                <form id="form-bulk-members">
+                    <label for="input-bulk-members">One member per line: ID | Full name | student or staff</label>
+                    <textarea id="input-bulk-members" required maxlength="12000" placeholder="S101 | Alice Smith | student&#10;T101 | Sarah Jones | staff"></textarea>
+                    <p>Add up to 50 member records together. This does not create login accounts. If any row is invalid, the entire batch is rejected.</p>
+                    <button type="submit" class="btn btn-primary">Register all members</button>
+                </form>
+            </details>
         </div>
     </div>
 

@@ -54,6 +54,7 @@ public class Main {
                     displayAllMembers();
                     break;
                 case "8":
+                    library.clear();
                     seedDefaultData();
                     System.out.println("Database successfully re-seeded with demo data!");
                     break;

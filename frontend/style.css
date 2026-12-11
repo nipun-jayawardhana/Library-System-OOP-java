@@ -1,3 +1,23 @@
+[hidden] { display: none !important; }
+.auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at top, #182c50, #0b0f19 65%); }
+.auth-card { width: 100%; max-width: 440px; padding: 36px; border: 1px solid #334155; border-radius: 20px; background: #131b2e; box-shadow: 0 24px 80px #0005; }
+.auth-brand { color: #60a5fa; font-weight: 800; font-size: 22px; }
+.auth-card h1 { margin: 22px 0 8px; font-size: 28px; }
+.auth-card p { color: #94a3b8; margin-bottom: 20px; }
+.auth-card label { display: block; margin: 16px 0 8px; }
+.auth-card input { width: 100%; padding: 12px; color: #f8fafc; background: #0b0f19; border: 1px solid #475569; border-radius: 8px; font: inherit; }
+.auth-card input:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.auth-card select { width: 100%; padding: 12px; color: #f8fafc; background: #0b0f19; border: 1px solid #475569; border-radius: 8px; font: inherit; }
+.bulk-members { padding: 0 1.5rem 1.5rem; }
+.bulk-members summary { cursor: pointer; color: #93c5fd; margin-bottom: 16px; }
+.bulk-members textarea { width: 100%; min-height: 140px; background: #0b0f19; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 12px; font: inherit; }
+.bulk-members p { color: #94a3b8; margin: 12px 0; }
+#auth-message { min-height: 24px; margin-top: 16px; color: #fbbf24; overflow-wrap: anywhere; }
+.auth-toggle { display: block; margin: 22px auto 0; background: none; color: #93c5fd; border: 0; cursor: pointer; font: inherit; }
+.account-controls { display: grid; gap: 10px; padding: 16px; border-bottom: 1px solid #334155; }
+#account-email { font-size: 12px; overflow-wrap: anywhere; color: #94a3b8; }
+button:disabled { opacity: .6; cursor: wait; }
+
 /* Variables & Themes */
 :root {
     --bg-primary: #0b0f19;

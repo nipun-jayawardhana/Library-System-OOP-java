@@ -18,6 +18,14 @@ public class Library {
         this.members = new HashMap<>();
     }
 
+    public void clear() {
+        for (Member member : members.values()) {
+            for (LibraryItem item : member.getBorrowedItems()) member.returnItem(item);
+        }
+        items.clear();
+        members.clear();
+    }
+
     /**
      * Adds an item to the library catalog.
      * @param item The library item to add.
