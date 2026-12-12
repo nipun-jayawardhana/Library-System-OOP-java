@@ -48,7 +48,6 @@
             </form>
             <button id="auth-toggle" class="auth-toggle" type="button">New here? Create an account</button>
             <button id="auth-forgot" class="auth-toggle" type="button">Forgot password?</button>
-            <button id="auth-resend" class="auth-toggle" type="button">Resend verification email</button>
         </div>
     </section>
     <div id="library-workspace" class="app-container" hidden>
@@ -76,7 +75,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
                     </svg>
-                    Dashboard
+                    <span id="nav-home-label">Overview</span>
                 </a>
                 <a href="#catalog" class="nav-item" id="nav-catalog-link">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
@@ -84,7 +83,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
                     </svg>
-                    Catalog Items
+                    Browse library
                 </a>
                 <a href="#members" class="nav-item" id="nav-members-link">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
@@ -92,7 +91,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.109A12.318 12.318 0 0 1 8.625 21c-2.302 0-4.474-.63-6.337-1.732v-.111c0-2.835 2.518-5.105 5.625-5.105a8.678 8.678 0 0 1 3.109.57m3.109-.57a8.678 8.678 0 0 0-3.109-.57c-2.368 0-4.526.609-6.386 1.685a4.125 4.125 0 0 0-3.328 3.978c0 0 0 .003 0 .007h17.25a3.376 3.376 0 0 0-.007-.008zM12 7.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19.5 8.25a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0z" />
                     </svg>
-                    Members Directory
+                    <span id="nav-members-label">Members</span>
                 </a>
             </nav>
 
@@ -135,6 +134,20 @@
 
             <!-- Dashboard View -->
             <section id="view-dashboard" class="content-view active">
+                <div class="welcome-panel">
+                    <div>
+                        <span class="eyebrow">YOUR LIBRARY, MADE SIMPLE</span>
+                        <h2 id="welcome-title">A good read starts here.</h2>
+                        <p id="welcome-description">Find your next book and keep track of your borrowing in one place.</p>
+                        <button type="button" id="btn-browse-library" class="btn btn-primary">Explore the library <span aria-hidden="true">→</span></button>
+                    </div>
+                    <div class="welcome-art" aria-hidden="true"><span>READ</span><span>LEARN</span><span>DISCOVER</span></div>
+                </div>
+                <section class="card member-loans-panel" id="member-loans-panel" hidden aria-label="My borrowed items">
+                    <div class="panel-header"><div><span class="eyebrow">YOUR READING LIST</span><h2>My borrowed items</h2></div><span id="my-capacity" class="capacity-pill"></span></div>
+                    <p id="member-status" class="member-status"></p>
+                    <div id="my-loans-list"></div>
+                </section>
                 <!-- Stats Row -->
                 <div class="stats-grid">
                     <div class="stat-card">
@@ -146,7 +159,7 @@
                             </svg>
                         </div>
                         <div class="stat-info">
-                            <span class="stat-label">Total items</span>
+                            <span class="stat-label">In the collection</span>
                             <span class="stat-val" id="stat-total-items">0</span>
                         </div>
                     </div>
@@ -160,7 +173,7 @@
                             </svg>
                         </div>
                         <div class="stat-info">
-                            <span class="stat-label">Borrowed Items</span>
+                            <span class="stat-label" id="stat-borrowed-label">On loan</span>
                             <span class="stat-val" id="stat-borrowed-items">0</span>
                         </div>
                     </div>
@@ -174,7 +187,7 @@
                             </svg>
                         </div>
                         <div class="stat-info">
-                            <span class="stat-label">Active Members</span>
+                            <span class="stat-label" id="stat-members-label">Members</span>
                             <span class="stat-val" id="stat-active-members">0</span>
                         </div>
                     </div>
@@ -195,7 +208,7 @@
 
                     <div class="card panel">
                         <div class="panel-header">
-                            <h2>Registered Members</h2>
+                            <h2 id="recent-members-title">Members</h2>
                             <a href="#members" class="link-more" id="link-more-members">View All</a>
                         </div>
                         <div class="list-container compact-list" id="dashboard-recent-members">
@@ -215,7 +228,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.637 10.637Z" />
                         </svg>
-                        <input type="text" id="search-catalog-input"
+                        <input type="text" id="search-catalog-input" aria-label="Search the library"
                             placeholder="Search by title, author, publisher...">
                     </div>
 
@@ -250,7 +263,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.637 10.637Z" />
                         </svg>
-                        <input type="text" id="search-members-input" placeholder="Search members by name or ID...">
+                        <input type="text" id="search-members-input" aria-label="Search members" placeholder="Search members by name or ID...">
                     </div>
                     <button class="btn btn-primary" id="btn-add-member-trigger">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"

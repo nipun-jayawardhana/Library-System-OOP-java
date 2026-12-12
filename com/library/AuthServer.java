@@ -11,7 +11,7 @@ import java.util.*;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/** Local library API: durable records, verified accounts and server-enforced permissions. */
+/** Local library API: durable records, password-protected accounts and server-enforced permissions. */
 public final class AuthServer {
     private final Path file;
     private Properties db = new Properties();
@@ -67,7 +67,7 @@ public final class AuthServer {
             String method = ex.getRequestMethod();
             if (method.equals("GET") && route.equals("session")) { reply(ex, 200, userJson(session(ex).email()), true); return; }
             if (method.equals("GET") && route.equals("library")) {
-                Session user = session(ex); verified(user.email()); reply(ex, 200, libraryJson(user.email()), true); return;
+                Session user = session(ex); reply(ex, 200, libraryJson(user.email()), true); return;
             }
             require(method.equals("POST"), 405, "Method not allowed.");
             String origin = ex.getRequestHeaders().getFirst("Origin");
@@ -75,10 +75,10 @@ public final class AuthServer {
             require(origin != null && (origin.equals(configured) || configured.equals("http://localhost:3000") && origin.equals("http://127.0.0.1:3000")), 403, "Origin not allowed.");
             if (route.equals("logout")) { sessions.remove(cookie(ex)); setCookie(ex, "", 0); reply(ex, 200, "Signed out.", false); return; }
             Map<String, String> fields = fields(ex);
-            if (Set.of("register", "login", "forgot", "request-verification", "reset-password", "verify").contains(route)) {
+            if (Set.of("register", "login", "forgot", "reset-password").contains(route)) {
                 rate("ip:" + ex.getRemoteAddress().getAddress().getHostAddress(), 60);
                 String email = fields.getOrDefault("email", "").trim().toLowerCase(Locale.ROOT);
-                if (!route.equals("reset-password") && !route.equals("verify")) {
+                if (!route.equals("reset-password")) {
                     require(email.length() <= 254 && email.matches("[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"), 400, "Enter a valid email address.");
                     rate(route + ":" + email, route.equals("login") ? 8 : 5);
                 }
@@ -90,44 +90,40 @@ public final class AuthServer {
                         require(!db.containsKey("account." + email), 409, "This email is already registered. Please sign in.");
                         db.setProperty("account." + email, passwordHash(password)); ensureMember(email, name);
                         if (memberType.equals("staff")) db.setProperty("member." + memberId(email) + ".requestedType", "staff");
-                        sendToken(email, "verify"); save(); committed = true;
-                        reply(ex, 200, "Account created. Open your verification email before signing in.", false);
+                        save(); committed = true;
+                        signIn(ex, email);
                     }
                     case "login" -> {
                         String password = password(fields), stored = db.getProperty("account." + email);
                         String[] parts = stored == null ? null : stored.split(":");
                         String candidate = hash(password, parts == null ? new byte[16] : Base64.getDecoder().decode(parts[0]));
                         require(parts != null && MessageDigest.isEqual(candidate.getBytes(StandardCharsets.UTF_8), parts[1].getBytes(StandardCharsets.UTF_8)), 401, "Email or password is incorrect.");
-                        verified(email);
-                        sessions.entrySet().removeIf(entry -> entry.getValue().expires() < now());
-                        String token = token(); sessions.put(token, new Session(email, now() + 28800)); setCookie(ex, token, 28800);
-                        reply(ex, 200, userJson(email), true);
+                        signIn(ex, email);
                     }
-                    case "forgot", "request-verification" -> {
-                        if (db.containsKey("account." + email) && (route.equals("forgot") || !isVerified(email))) { sendToken(email, route.equals("forgot") ? "reset" : "verify"); save(); committed = true; }
-                        reply(ex, 200, "If the account is eligible, an email has been sent. Check your inbox.", false);
+                    case "forgot" -> {
+                        if (db.containsKey("account." + email)) { sendToken(email, "reset"); save(); committed = true; }
+                        reply(ex, 200, "If the account is eligible, a message has been created. " + deliveryHint(), false);
                     }
-                    case "verify", "reset-password" -> {
+                    case "reset-password" -> {
                         String key = "token." + digest(text(fields, "token", 100)), stored = db.getProperty(key);
                         require(stored != null, 400, "This link is invalid or has already been used.");
                         String[] values = stored.split("\\|", 3);
-                        String purpose = route.equals("verify") ? "verify" : "reset";
+                        String purpose = "reset";
                         require(values[0].equals(purpose) && Long.parseLong(values[1]) >= now(), 400, "This link is invalid or expired. Request a new email.");
                         String owner = values[2];
                         if (purpose.equals("reset")) db.setProperty("account." + owner, passwordHash(password(fields)));
-                        else db.setProperty("profile." + owner + ".verified", "true");
                         db.remove(key);
                         if (purpose.equals("reset")) {
                             db.entrySet().removeIf(entry -> entry.getKey().toString().startsWith("token.") && entry.getValue().toString().endsWith("|" + owner) && entry.getValue().toString().startsWith("reset|"));
                             sessions.entrySet().removeIf(entry -> entry.getValue().email().equals(owner));
                         }
-                        save(); committed = true; reply(ex, 200, purpose.equals("reset") ? "Password updated. Sign in with your new password." : "Email verified. You can now sign in.", false);
+                        save(); committed = true; reply(ex, 200, "Password updated. Sign in with your new password.", false);
                     }
                     default -> throw new Problem(404, "Not found.");
                 }
                 return;
             }
-            Session user = session(ex); verified(user.email()); String email = user.email();
+            Session user = session(ex); String email = user.email();
             switch (route) {
                 case "items" -> {
                     admin(email); String id = identifier(fields, "itemId");
@@ -234,8 +230,19 @@ public final class AuthServer {
             "Open this link to " + (purpose.equals("verify") ? "verify your email" : "reset your password") + ":\n" + url + "\n\nThis one-time link expires in 30 minutes. If you did not request this email, ignore it.");
     }
     private String memberId(String email) { return db.getProperty("profile." + email + ".memberId"); }
-    private boolean isVerified(String email) { return "true".equals(db.getProperty("profile." + email + ".verified")); }
-    private void verified(String email) { require(isVerified(email), 403, "Verify your email first. Use Resend verification email below."); }
+    private static String deliveryHint() {
+        String host = System.getenv("SMTP_HOST");
+        return host == null || host.isBlank()
+            ? "Local development: open the newest message for your email in data/outbox. No email is sent to Gmail without SMTP configuration."
+            : "Check your email inbox and spam folder for the link.";
+    }
+    private void signIn(HttpExchange ex, String email) throws IOException {
+        sessions.entrySet().removeIf(entry -> entry.getValue().expires() < now());
+        String token = token();
+        sessions.put(token, new Session(email, now() + 28800));
+        setCookie(ex, token, 28800);
+        reply(ex, 200, userJson(email), true);
+    }
     private boolean isAdmin(String email) { return email.equalsIgnoreCase(System.getenv("LIBRARY_ADMIN_EMAIL")); }
     private void admin(String email) { require(isAdmin(email), 403, "Administrator access required."); }
     private Session session(HttpExchange ex) {

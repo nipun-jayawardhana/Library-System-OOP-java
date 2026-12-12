@@ -223,13 +223,14 @@ function navigateTo(viewId) {
 
     // Update page title header
     const titles = {
-        dashboard: "Dashboard Overview",
-        catalog: "Library Catalog",
-        members: "Members Directory"
+        dashboard: "Your library",
+        catalog: "Browse the library",
+        members: currentUser?.role === 'admin' ? "Members" : "My membership"
     };
     document.getElementById('page-title').textContent = titles[viewId] || "Library System";
 
     // Auto-update rendering on navigations
+    Object.keys(navLinks).forEach(key => navLinks[key].setAttribute?.('aria-current', key === viewId ? 'page' : 'false'));
     updateUI();
 }
 
@@ -248,8 +249,14 @@ document.getElementById('link-more-members').addEventListener('click', (e) => {
     e.preventDefault();
     navigateTo('members');
 });
+document.getElementById('btn-browse-library').addEventListener('click', () => navigateTo('catalog'));
 
 let currentUser = null;
+
+// Compact display only; API requests and stored records retain the original ID.
+function displayMemberId(id) {
+    return /^U[0-9a-f]{32}$/i.test(id) ? id.slice(0, 9).toUpperCase() : id;
+}
 
 function hydrate(state) {
     currentUser = state.user;
@@ -272,6 +279,12 @@ function hydrate(state) {
         document.getElementById(id).hidden = currentUser.role !== 'admin';
     }
     document.getElementById('account-email').textContent = `${currentUser.email} (${currentUser.role})`;
+    const isAdmin = currentUser.role === 'admin';
+    document.getElementById('nav-members-label').textContent = isAdmin ? 'Members' : 'My membership';
+    document.getElementById('recent-members-title').textContent = isAdmin ? 'Members' : 'My membership';
+    document.getElementById('search-members-input').hidden = !isAdmin;
+    document.getElementById('btn-action-borrow').hidden = !isAdmin;
+    document.getElementById('btn-action-return').hidden = !isAdmin;
 }
 
 async function refreshLibrary() {
@@ -303,6 +316,7 @@ function updateUI() {
     document.getElementById('stat-total-items').textContent = allItems.length;
     document.getElementById('stat-borrowed-items').textContent = borrowedCount;
     document.getElementById('stat-active-members').textContent = allMembers.length;
+    renderMyLoans();
 
     // Render lists
     renderRecentItems(allItems);
@@ -310,6 +324,40 @@ function updateUI() {
     renderCatalogGrid();
     renderMembersGrid();
     populateFormDropdowns();
+}
+
+function renderMyLoans() {
+    const member = myLibrary.members.get(currentUser?.memberId);
+    const isMember = currentUser?.role !== 'admin' && member;
+    document.getElementById('member-loans-panel').hidden = !isMember;
+    document.getElementById('welcome-title').textContent = member ? `Welcome, ${member.name.split(' ')[0]}.` : 'A good read starts here.';
+    const list = document.getElementById('my-loans-list');
+    list.innerHTML = '';
+    if (!isMember) return;
+    const count = member.borrowedItems.length, limit = member.getMaxBorrowLimit();
+    document.getElementById('my-capacity').textContent = `${count} of ${limit} borrowed`;
+    document.getElementById('member-status').textContent = member.requestedType === 'staff'
+        ? 'Your staff request is pending. You can borrow up to 3 items while it is reviewed.'
+        : `${limit - count} borrowing ${limit - count === 1 ? 'space' : 'spaces'} available. Return an item here when you finish reading.`;
+    document.getElementById('stat-borrowed-label').textContent = 'Borrowed by me';
+    document.getElementById('stat-members-label').textContent = 'Spaces available';
+    document.getElementById('stat-borrowed-items').textContent = count;
+    document.getElementById('stat-active-members').textContent = limit - count;
+    if (!count) {
+        list.innerHTML = '<p class="loans-empty">Your next chapter is waiting. Browse the library and choose an available item to borrow.</p>';
+        return;
+    }
+    member.borrowedItems.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'loan-row';
+        row.innerHTML = `<div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.creator)}</p></div><button type="button" class="btn btn-secondary">Return item</button>`;
+        row.querySelector('button')?.addEventListener('click', async event => {
+            event.target.disabled = true;
+            try { await myLibrary.returnItem(member.memberId, item.itemId); }
+            finally { event.target.disabled = false; }
+        });
+        list.appendChild(row);
+    });
 }
 
 // Dashboard recent panels
@@ -354,7 +402,7 @@ function renderRecentMembers(members) {
         div.innerHTML = `
             <div class="compact-meta">
                 <span class="compact-title">${escapeHtml(member.name)}</span>
-                <span class="compact-subtitle">ID: ${escapeHtml(member.memberId)} | Limit: ${member.getMaxBorrowLimit()}</span>
+                <span class="compact-subtitle" title="${escapeHtml(member.memberId)}">ID: ${escapeHtml(displayMemberId(member.memberId))} | Limit: ${member.getMaxBorrowLimit()}</span>
             </div>
             <span class="member-type-badge ${member instanceof StudentMember ? 'type-student' : 'type-staff'}">${member.getMemberType()}</span>
         `;
@@ -501,7 +549,7 @@ function renderMembersGrid() {
             </div>
             <div>
                 <h3>${escapeHtml(member.name)}</h3>
-                <span class="member-id">Member ID: ${escapeHtml(member.memberId)}</span>
+                <span class="member-id" title="${escapeHtml(member.memberId)}">Member ID: ${escapeHtml(displayMemberId(member.memberId))}</span>
                 ${member.requestedType === 'staff' ? '<p>Staff registration awaiting administrator approval.</p>' : ''}
                 ${member.requestedType === 'staff' && currentUser?.role === 'admin' ? '<button type="button" class="btn btn-secondary approve-staff">Approve staff registration</button>' : ''}
             </div>
@@ -548,7 +596,7 @@ function populateFormDropdowns() {
     returnMemberSelect.innerHTML = '<option value="">-- Choose Member --</option>';
 
     membersList.forEach(m => {
-        const optionText = `${m.name} (${m.memberId} - ${m.getMemberType()})`;
+        const optionText = `${m.name} (${displayMemberId(m.memberId)} - ${m.getMemberType()})`;
         borrowMemberSelect.add(new Option(optionText, m.memberId));
         returnMemberSelect.add(new Option(optionText, m.memberId));
     });
@@ -602,12 +650,20 @@ function populateReturnItems() {
 returnMemberSelect.addEventListener('change', populateReturnItems);
 
 // Quick card actions
-function triggerQuickBorrow(itemId) {
+async function triggerQuickBorrow(itemId) {
+    if (currentUser?.role !== 'admin') {
+        if (window.confirm(`Borrow "${myLibrary.items.get(itemId)?.title}"?`)) await myLibrary.borrowItem(currentUser.memberId, itemId);
+        return;
+    }
     openModal(modalBorrow);
     document.getElementById('select-borrow-item').value = itemId;
 }
 
-function triggerQuickReturn(itemId) {
+async function triggerQuickReturn(itemId) {
+    if (currentUser?.role !== 'admin') {
+        await myLibrary.returnItem(currentUser.memberId, itemId);
+        return;
+    }
     // Find who borrowed it
     let borrowingMember = null;
     for (const member of myLibrary.members.values()) {

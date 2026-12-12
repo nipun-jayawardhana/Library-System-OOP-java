@@ -6,12 +6,12 @@ export function initializeAuth(onSignedIn) {
     const form = byId('auth-form'), email = byId('auth-email'), password = byId('auth-password');
     const confirm = byId('auth-confirm'), name = byId('auth-name');
     const submit = byId('auth-submit'), toggle = byId('auth-toggle'), message = byId('auth-message');
-    const forgot = byId('auth-forgot'), resend = byId('auth-resend');
+    const forgot = byId('auth-forgot');
     let mode = 'login', linkToken = '', busy = false;
 
     function controls(disabled) {
         busy = disabled;
-        for (const button of [submit, toggle, forgot, resend]) button.disabled = disabled;
+        for (const button of [submit, toggle, forgot]) button.disabled = disabled;
     }
 
     function setMode(next) {
@@ -21,7 +21,7 @@ export function initializeAuth(onSignedIn) {
         const registering = mode === 'register', resetting = mode === 'reset';
         byId('auth-title').textContent = registering ? 'Create your account' : resetting ? 'Choose a new password' : mode === 'forgot' ? 'Reset your password' : 'Welcome back';
         byId('auth-description').textContent = registering
-            ? 'Choose student or staff registration. Staff requests need administrator approval. Verify your email before signing in.'
+            ? 'Choose student or staff registration. Staff requests need administrator approval. Your account opens immediately after registration.'
             : resetting ? 'Use at least 8 characters. This link can be used once.'
             : mode === 'forgot' ? 'We will send a one-time password reset link.' : 'Sign in to open your library workspace.';
         byId('auth-name-group').hidden = !registering;
@@ -37,7 +37,6 @@ export function initializeAuth(onSignedIn) {
         submit.textContent = registering ? 'Create account' : resetting ? 'Save new password' : mode === 'forgot' ? 'Send reset link' : 'Sign in';
         toggle.textContent = mode === 'login' ? 'New here? Create an account' : 'Back to sign in';
         forgot.hidden = mode !== 'login';
-        resend.hidden = mode !== 'login';
     }
 
     async function signedIn(user) {
@@ -49,14 +48,6 @@ export function initializeAuth(onSignedIn) {
 
     toggle.addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
     forgot.addEventListener('click', () => setMode('forgot'));
-    resend.addEventListener('click', async () => {
-        if (!email.reportValidity() || busy) return;
-        controls(true);
-        try { message.textContent = await api('request-verification', { email: email.value.trim() }); }
-        catch (error) { message.textContent = error.message; }
-        finally { controls(false); }
-    });
-
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (busy) return;
@@ -69,9 +60,16 @@ export function initializeAuth(onSignedIn) {
                 email: email.value.trim(), name: name.value.trim(), password: password.value, token: linkToken,
                 memberType: byId('auth-member-type').value
             });
-            if (mode === 'login') { await signedIn(result); message.textContent = ''; }
-            else { setMode('login'); message.textContent = result; }
-        } catch (error) { message.textContent = error.message; }
+            if (mode === 'login' || mode === 'register') { await signedIn(result); message.textContent = ''; }
+            else {
+                const registeredEmail = email.value.trim();
+                setMode('login');
+                email.value = registeredEmail;
+                message.textContent = result;
+            }
+        } catch (error) {
+            message.textContent = error.message;
+        }
         finally { controls(false); }
     });
 
@@ -89,14 +87,10 @@ export function initializeAuth(onSignedIn) {
     async function start() {
         controls(true);
         const params = new URLSearchParams(window.location.hash.slice(1));
-        const verification = params.get('verify'), reset = params.get('reset');
-        if (verification || reset) {
-            // Remove sensitive tokens from the URL immediately.
+        const reset = params.get('reset');
+        if (reset) {
             window.history.replaceState(null, '', window.location.pathname + window.location.search);
-            if (reset) { linkToken = reset; setMode('reset'); controls(false); return; }
-            try { message.textContent = await api('verify', { token: verification }); }
-            catch (error) { message.textContent = error.message; }
-            controls(false); return;
+            linkToken = reset; setMode('reset'); controls(false); return;
         }
         try { await signedIn(await api('session')); }
         catch (error) { message.textContent = error.message === 'Please sign in.' ? '' : error.message; }

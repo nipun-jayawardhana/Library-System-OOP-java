@@ -22,9 +22,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Choose **Create an account**, select **Student** or **Staff**, and enter your full name, unique email and matching passwords (8â€“128 characters). Verify your email before signing in. Each account gets its own linked member and loans. Multiple independent accounts are supported; signing out lets another user sign in.
+Open http://localhost:3000. Choose **Create an account**, select **Student** or **Staff**, and enter your name, email and matching passwords (8–128 characters). Registration signs you in immediately. No email verification or inbox/outbox step is needed. Existing accounts also sign in directly with email and password, including previously unverified accounts.
 
-Staff registration creates a pending request. The account keeps the student borrowing limit until an administrator opens **Members Directory** and chooses **Approve staff registration**. Approval raises the borrowing limit to 10 and never grants administrator access. Existing accounts are preserved and receive linked members when upgrading; use **Resend verification email** to verify an older account.
+Staff requests retain the student borrowing limit until an administrator chooses **Approve staff registration** in Members Directory. This never grants administrator access. Each account has its own linked member and loans.
 
 ## Register multiple members
 
@@ -37,11 +37,9 @@ T101 | Sarah Jones | staff
 
 Submit **Register all members** to add between 1 and 50 records in one transaction. IDs must be unique, names cannot be blank, and types must be student or staff. An invalid/duplicate row rejects the whole batch without saving partial records. These are library member records; each person creates their own login through the account registration form.
 
-## Verification and password recovery
+## Optional password recovery
 
-Without SMTP settings, the local development server writes email messages to `data/outbox/`. Open the newest text file for your email address and paste its verification/reset link into the browser. This is a development outbox, not actual email delivery; keep it private and do not serve the data directory over HTTP.
-
-**Forgot password?** sends a one-time reset link. **Resend verification email** sends another verification link. Links expire after 30 minutes, cannot be reused, and a newer link invalidates the previous one for the same purpose. A password reset invalidates the account's existing sessions. Recovery responses do not disclose whether an email is registered.
+Normal registration and login do not send email. **Forgot password?** uses a one-time reset link only if you forget your password. Without SMTP settings, reset messages are saved as text files in `data/outbox/`. Open the newest file addressed to you and copy its reset link into the browser. Reset links expire after 30 minutes and can be used once. Password resets invalidate existing sessions.
 
 For real email delivery, set these variables in the backend CMD window before starting Java:
 
@@ -60,8 +58,8 @@ The mail transport uses implicit TLS with certificate/hostname validation (typic
 - Administrators add catalog items, register student/staff members, manage anyone's loans and reset demo data.
 - Ordinary members browse the shared catalog, see only their own member details and manage only their own loans. Student accounts and pending staff requests have a borrowing limit of 3; approved staff members have a limit of 10.
 - Java enforces permission checks, input validation, duplicate IDs, borrowing limits and item availability. Changing browser controls does not bypass these rules.
-- Accounts, verification state, member links, books, magazines and loans persist together in `data/accounts.properties`. Updates use a temporary file and atomic replacement when supported. This is a local file store, not a SQL database. Back up the file and run only one backend against it.
-- Passwords use salted PBKDF2 hashes. Verification/reset tokens are hashed in the state file. Browser sessions use HttpOnly/SameSite cookies and expire after eight hours or a backend restart.
+- Accounts, member links, books, magazines and loans persist together in `data/accounts.properties`. Updates use a temporary file and atomic replacement when supported. This is a local file store, not a SQL database. Back up the file and run only one backend against it.
+- Passwords use salted PBKDF2 hashes. Password reset tokens are hashed in the state file. Browser sessions use HttpOnly/SameSite cookies and expire after eight hours or a backend restart.
 - Authentication requests have per-address and per-email rate limits over a 15-minute window. Counters are in memory and reset on restart.
 - Refreshing, signing out or restarting the backend does not delete library records. The administrator's **Reset demo data** button replaces catalog records and clears loans after confirmation; login accounts and their linked members are kept.
 
@@ -70,12 +68,13 @@ The mail transport uses implicit TLS with certificate/hostname validation (typic
 ```cmd
 node tests/auth.test.cjs
 node tests/frontend.test.cjs
+node tests/auth-ui.test.cjs
 node tests/connection.test.cjs
 cd frontend
 npm run build
 ```
 
-Integration tests cover multiple account types, staff approval, atomic bulk registration, migration, verification, recovery, persistence, permissions, privacy, borrowing limits, sessions, rate limiting and the console reset. Frontend tests cover rendering/escaping, role visibility, bulk parsing/submission, repeated-submit protection, preserved loan selections and server-backed mutations. Browser click-through validation may depend on local browser connectivity.
+Integration tests cover multiple account types, staff approval, atomic bulk registration, migration, password login, recovery, persistence, permissions, privacy, borrowing limits, sessions, rate limiting and the console reset. Frontend tests cover rendering/escaping, role visibility, bulk parsing/submission, repeated-submit protection, preserved loan selections and server-backed mutations. Browser click-through validation may depend on local browser connectivity.
 
 This application defaults to a loopback-only development backend. `APP_ORIGIN` defaults to `http://localhost:3000`; set it to the exact public HTTPS origin if deploying behind a same-origin reverse proxy. An HTTPS origin also enables Secure session cookies. A deployed host must proxy `/api` to Java and serve the frontend build; Vite's development proxy does not configure production hosting. Configure equivalent CSP/security headers and mail delivery at deployment. The production bundle alone is not a running backend.
 

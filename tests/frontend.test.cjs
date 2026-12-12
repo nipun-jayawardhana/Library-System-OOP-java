@@ -61,6 +61,10 @@ for (const id of ['catalog-grid', 'members-list-grid', 'dashboard-recent-items',
 assert.equal(get('btn-add-item-trigger').hidden, true);
 assert.equal(get('btn-add-member-trigger').hidden, true);
 assert.equal(get('btn-seed-data').hidden, true);
+assert.equal(get('btn-action-borrow').hidden, true, 'members use catalog actions instead of admin member selectors');
+assert.equal(get('nav-members-label').textContent, 'My membership');
+assert.equal(get('member-loans-panel').hidden, false);
+assert.equal(get('my-capacity').textContent, '0 of 3 borrowed');
 assert.ok(get('select-borrow-item').children[0].text.includes('<img'), 'native Option receives literal text');
 assert.equal(get('select-return-item').disabled, true);
 nextState.user.role = 'admin';
@@ -88,6 +92,9 @@ get('input-item-creator').value = 'Author'; get('input-book-isbn').value = '123'
     assert.ok(get('catalog-grid').children[0].innerHTML.includes('disabled>Checked out'));
     nextState.members[0].borrowedItems = ['B1'];
     vm.runInContext('hydrate(state); updateUI();', context);
+    assert.equal(get('my-capacity').textContent, '1 of 3 borrowed');
+    assert.ok(get('my-loans-list').children[0].innerHTML.includes('Return item'));
+    assert.ok(!get('my-loans-list').children[0].innerHTML.includes('<img'));
     assert.ok(get('catalog-grid').children[0].innerHTML.includes('quick-return'));
     // Refresh preserves valid selections and removes items no longer borrowed.
     get('select-return-member').value = 'U1';

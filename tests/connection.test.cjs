@@ -54,9 +54,6 @@ function launch(command, args, options, pattern) {
         const details = { email: 'connection-test@example.com', name: 'Connection Test', password: 'test-password-123', memberType: 'student' };
         const registration = await request('/api/register', details);
         assert.equal(registration.status, 200, await registration.text());
-        const mail = readdirSync(join(directory, 'outbox')).map(file => readFileSync(join(directory, 'outbox', file), 'utf8')).join('\n');
-        const token = mail.match(/#verify=([A-Za-z0-9_-]+)/)[1];
-        assert.equal((await request('/api/verify', { token })).status, 200);
         const login = await request('/api/login', details);
         assert.equal(login.status, 200, await login.text());
         const cookie = login.headers.get('set-cookie').split(';')[0];
@@ -67,7 +64,7 @@ function launch(command, args, options, pattern) {
         assert.ok(state.items.length > 0);
         assert.equal((await request('/api/logout', {}, cookie)).status, 200);
         assert.equal((await request('/api/session', undefined, cookie)).status, 401);
-        console.log('PASS: frontend HTML and all JavaScript modules; Vite /api/ proxy → Java; registration, email verification, login cookies, authenticated library data and logout.');
+        console.log('PASS: frontend HTML and all JavaScript modules; Vite /api/ proxy → Java; registration without verification, login cookies, authenticated library data and logout.');
     } finally {
         await Promise.all(children.map(child => child.exitCode === null ? new Promise(resolve => { child.once('exit', resolve); child.kill(); }) : Promise.resolve()));
         rmSync(directory, { recursive: true, force: true });

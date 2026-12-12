@@ -54,10 +54,6 @@ async function login(email, password = 'test-password-123') {
 }
 async function register(email, memberType = 'student') {
     await status('register', { email, memberType, name: 'Reader <img src=x onerror=alert(1)>', password: 'test-password-123' }, null, 200);
-    await status('login', { email, password: 'test-password-123' }, null, 403);
-    const token = mailToken(email, 'verify');
-    await status('verify', { token }, null, 200);
-    await status('verify', { token }, null, 400);
     return login(email);
 }
 
@@ -139,13 +135,11 @@ async function register(email, memberType = 'student') {
         assert.ok(restartedState.members.some(member => member.memberId === 'BULK2' && member.type === 'staff'));
         assert.ok(restartedState.members.some(member => member.memberId === staff.user.memberId && member.type === 'staff' && !member.requestedType));
         assert.ok(JSON.parse(await status('library', undefined, adminAgain.cookie, 200)).members.some(member => member.memberId === 'STAFF'));
-        await status('request-verification', { email: 'legacy@example.com' }, null, 200);
-        await status('verify', { token: mailToken('legacy@example.com', 'verify') }, null, 200);
         await login('legacy@example.com');
         const known = await status('forgot', { email: 'reader@example.com' }, null, 200);
         assert.equal(await status('forgot', { email: 'absent@example.com' }, null, 200), known);
         const reset = mailToken('reader@example.com', 'reset');
-        await status('verify', { token: reset }, null, 400);
+        await status('verify', { token: reset }, null, 401);
         await status('reset-password', { token: reset, password: 'new-password-456' }, null, 200);
         await status('reset-password', { token: reset, password: 'new-password-456' }, null, 400);
         await status('session', undefined, again.cookie, 401);
@@ -167,6 +161,6 @@ async function register(email, memberType = 'student') {
         const consoleRun = spawnSync('java', ['-cp', dir, 'com.library.Main'], { input: '8\n\n9\n', encoding: 'utf8' });
         assert.equal(consoleRun.status, 0, consoleRun.stderr);
         assert.ok(!consoleRun.stdout.includes('already exists') && !consoleRun.stdout.includes('already registered'));
-        console.log('PASS: Java compilation, legacy migration, email verification, token reuse, validation, roles, privacy, persistent items/members/loans, loan limits, reset, recovery, session invalidation, rate limiting, console reset.');
+        console.log('PASS: Java compilation, legacy migration, login without verification, token reuse, validation, roles, privacy, persistent items/members/loans, loan limits, reset, recovery, session invalidation, rate limiting, console reset.');
     } finally { await stop(); rmSync(dir, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
