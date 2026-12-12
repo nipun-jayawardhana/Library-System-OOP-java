@@ -67,6 +67,11 @@ async function register(email, memberType = 'student') {
         const oldHash = pbkdf2Sync('test-password-123', salt, 210000, 32, 'sha256').toString('base64');
         writeFileSync(stateFile, `legacy@example.com=${salt.toString('base64')}:${oldHash}\n`);
         await start();
+        const beforeSecondBackend = readFileSync(stateFile, 'utf8');
+        const secondBackend = spawnSync('java', ['-cp', dir, 'com.library.AuthServer', '0', stateFile], { encoding: 'utf8', timeout: 5000 });
+        assert.equal(secondBackend.status, 1, 'a second backend cannot open the same store');
+        assert.match(secondBackend.stderr, /already in use/);
+        assert.equal(readFileSync(stateFile, 'utf8'), beforeSecondBackend, 'rejected startup leaves records unchanged');
         await status('session', undefined, null, 401);
         await status('library', undefined, null, 401);
         assert.equal((await call('register', { email: 'x@example.com' }, null, 'https://untrusted.example')).status, 403);
@@ -75,6 +80,7 @@ async function register(email, memberType = 'student') {
         await status('register', { email: 'x@example.com', name: ' ', password: 'test-password-123' }, null, 400);
         await status('register', { email: 'x@example.com', name: 'Name', password: 'short' }, null, 400);
         const admin = await register('admin@example.com');
+        for (let i = 0; i < 10; i++) await login('admin@example.com');
         const member = await register('reader@example.com');
         const other = await register('other@example.com');
         await status('register', { email: 'bad-type@example.com', name: 'Name', memberType: 'admin', password: 'test-password-123' }, null, 400);
@@ -105,6 +111,10 @@ async function register(email, memberType = 'student') {
         assert.equal(profile.members[0].memberId, member.user.memberId);
         assert.ok(profile.members[0].name.includes('<img'));
         const book = { type: 'book', itemId: 'X1', title: '<img src=x onerror=alert(1)>', creator: 'A & B', isbn: '123', pageCount: '10' };
+        for (let index = 0; index < 11; index++) {
+            await status('items', { ...book, itemId: 'LIMIT' + index }, admin.cookie, 200);
+            await status('borrow', { memberId: staff.user.memberId, itemId: 'LIMIT' + index }, staff.cookie, index < 10 ? 200 : 409);
+        }
         await status('items', book, member.cookie, 403);
         await status('members', { memberId: 'X', name: 'Staff', type: 'staff' }, member.cookie, 403);
         await status('reset', {}, member.cookie, 403);
@@ -123,6 +133,13 @@ async function register(email, memberType = 'student') {
         await status('borrow', { memberId: member.user.memberId, itemId: 'B04' }, member.cookie, 409);
         await status('return', { memberId: member.user.memberId, itemId: 'B01' }, member.cookie, 200);
         await status('borrow', { memberId: other.user.memberId, itemId: 'B01' }, other.cookie, 200);
+        const race = await Promise.all([
+            call('borrow', { memberId: member.user.memberId, itemId: 'B04' }, member.cookie),
+            call('borrow', { memberId: other.user.memberId, itemId: 'B04' }, other.cookie)
+        ]);
+        assert.deepEqual(race.map(response => response.status).sort(), [200, 409], 'exactly one simultaneous borrow succeeds');
+        const winner = race[0].status === 200 ? member : other;
+        await status('return', { memberId: winner.user.memberId, itemId: 'B04' }, winner.cookie, 200);
         await stop(); await start();
         await status('session', undefined, member.cookie, 401);
         const again = await login('reader@example.com');

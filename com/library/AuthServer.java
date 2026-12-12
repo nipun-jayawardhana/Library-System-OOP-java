@@ -5,6 +5,9 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.util.concurrent.CountDownLatch;
 import java.security.*;
 import java.time.Instant;
 import java.util.*;
@@ -49,13 +52,21 @@ public final class AuthServer {
         save();
     }
 
-    public static void main(String[] args) throws IOException {
-        AuthServer app = new AuthServer(args.length > 1 ? Path.of(args[1]) : Path.of("data", "accounts.properties"));
+    public static void main(String[] args) throws IOException, InterruptedException {
+        Path stateFile = (args.length > 1 ? Path.of(args[1]) : Path.of("data", "accounts.properties")).toAbsolutePath();
+        Files.createDirectories(stateFile.getParent());
+        // Hold this lock for the server lifetime, before loading or changing records.
+        try (FileChannel guard = FileChannel.open(stateFile.resolveSibling(stateFile.getFileName() + ".lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             FileLock lock = guard.tryLock()) {
+        if (lock == null) throw new IOException("This library data file is already in use. Keep only one backend running.");
+        AuthServer app = new AuthServer(stateFile);
         int port = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.createContext("/api/", app::handle);
         server.start();
         System.out.println("Account backend running at http://localhost:" + server.getAddress().getPort());
+        new CountDownLatch(1).await();
+        }
     }
 
     private synchronized void handle(HttpExchange ex) throws IOException {
@@ -80,7 +91,8 @@ public final class AuthServer {
                 String email = fields.getOrDefault("email", "").trim().toLowerCase(Locale.ROOT);
                 if (!route.equals("reset-password")) {
                     require(email.length() <= 254 && email.matches("[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"), 400, "Enter a valid email address.");
-                    rate(route + ":" + email, route.equals("login") ? 8 : 5);
+                    if (route.equals("login")) checkRate("login:" + email, 8);
+                    else rate(route + ":" + email, 5);
                 }
                 switch (route) {
                     case "register" -> {
@@ -97,7 +109,11 @@ public final class AuthServer {
                         String password = password(fields), stored = db.getProperty("account." + email);
                         String[] parts = stored == null ? null : stored.split(":");
                         String candidate = hash(password, parts == null ? new byte[16] : Base64.getDecoder().decode(parts[0]));
-                        require(parts != null && MessageDigest.isEqual(candidate.getBytes(StandardCharsets.UTF_8), parts[1].getBytes(StandardCharsets.UTF_8)), 401, "Email or password is incorrect.");
+                        if (parts == null || !MessageDigest.isEqual(candidate.getBytes(StandardCharsets.UTF_8), parts[1].getBytes(StandardCharsets.UTF_8))) {
+                            rate("login:" + email, 8);
+                            throw new Problem(401, "Email or password is incorrect.");
+                        }
+                        attempts.remove("login:" + email);
                         signIn(ex, email);
                     }
                     case "forgot" -> {
@@ -250,9 +266,13 @@ public final class AuthServer {
         if (user == null || user.expires() < now()) { sessions.remove(token); throw new Problem(401, "Please sign in."); } return user;
     }
     private void rate(String key, int limit) {
-        attempts.entrySet().removeIf(entry -> entry.getValue().until() < now()); Bucket bucket = attempts.get(key);
-        require(bucket == null || bucket.count() < limit, 429, "Too many attempts. Please try again in 15 minutes.");
+        checkRate(key, limit); Bucket bucket = attempts.get(key);
         attempts.put(key, new Bucket(bucket == null ? 1 : bucket.count() + 1, bucket == null ? now() + 900 : bucket.until()));
+    }
+    private void checkRate(String key, int limit) {
+        attempts.entrySet().removeIf(entry -> entry.getValue().until() < now());
+        Bucket bucket = attempts.get(key);
+        require(bucket == null || bucket.count() < limit, 429, "Too many attempts. Please try again in 15 minutes.");
     }
     private String userJson(String email) { return "{\"email\":" + json(email) + ",\"role\":" + json(isAdmin(email) ? "admin" : "member") + ",\"memberId\":" + json(memberId(email)) + "}"; }
     private String libraryJson(String email) {

@@ -283,6 +283,7 @@ function hydrate(state) {
     document.getElementById('nav-members-label').textContent = isAdmin ? 'Members' : 'My membership';
     document.getElementById('recent-members-title').textContent = isAdmin ? 'Members' : 'My membership';
     document.getElementById('search-members-input').hidden = !isAdmin;
+    if (!isAdmin) document.getElementById('search-members-input').value = '';
     document.getElementById('btn-action-borrow').hidden = !isAdmin;
     document.getElementById('btn-action-return').hidden = !isAdmin;
 }
@@ -316,6 +317,8 @@ function updateUI() {
     document.getElementById('stat-total-items').textContent = allItems.length;
     document.getElementById('stat-borrowed-items').textContent = borrowedCount;
     document.getElementById('stat-active-members').textContent = allMembers.length;
+    document.getElementById('stat-borrowed-label').textContent = 'On loan';
+    document.getElementById('stat-members-label').textContent = 'Members';
     renderMyLoans();
 
     // Render lists
@@ -331,6 +334,9 @@ function renderMyLoans() {
     const isMember = currentUser?.role !== 'admin' && member;
     document.getElementById('member-loans-panel').hidden = !isMember;
     document.getElementById('welcome-title').textContent = member ? `Welcome, ${member.name.split(' ')[0]}.` : 'A good read starts here.';
+    document.getElementById('welcome-description').textContent = currentUser?.role === 'admin'
+        ? 'Manage your collection, help members and keep borrowing running smoothly.'
+        : 'Find your next book and keep track of your borrowing in one place.';
     const list = document.getElementById('my-loans-list');
     list.innerHTML = '';
     if (!isMember) return;
@@ -797,10 +803,10 @@ handleSubmit('form-add-item', async (e) => {
     let newItem;
     if (type === 'book') {
         const isbn = document.getElementById('input-book-isbn').value.trim();
-        const pages = parseInt(document.getElementById('input-book-pages').value, 10);
+        const pages = Number(document.getElementById('input-book-pages').value);
         newItem = new Book(itemId, title, creator, isbn, pages);
     } else {
-        const issue = parseInt(document.getElementById('input-mag-issue').value, 10);
+        const issue = Number(document.getElementById('input-mag-issue').value);
         const date = document.getElementById('input-mag-date').value.trim();
         newItem = new Magazine(itemId, title, creator, issue, date);
     }

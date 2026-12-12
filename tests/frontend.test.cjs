@@ -71,6 +71,8 @@ nextState.user.role = 'admin';
 vm.runInContext('hydrate(state); updateUI();', context);
 assert.equal(get('btn-add-item-trigger').hidden, false);
 assert.equal(get('btn-seed-data').hidden, false);
+assert.equal(get('stat-borrowed-label').textContent, 'On loan', 'admin labels reset after a member session');
+assert.equal(get('stat-members-label').textContent, 'Members');
 get('input-item-id').value = 'B2'; get('input-item-title').value = 'New book';
 get('input-item-creator').value = 'Author'; get('input-book-isbn').value = '123'; get('input-book-pages').value = '20';
 
@@ -86,9 +88,11 @@ get('input-item-creator').value = 'Author'; get('input-book-isbn').value = '123'
     assert.equal(requestCount - before, 1, 'repeated submit sends a single request');
     assert.equal(vm.runInContext("myLibrary.items.has('B2')", context), false, 'only server response becomes local state');
     nextState.user.role = 'member';
+    get('search-members-input').value = 'previous admin search';
     nextState.items[0].isBorrowed = true;
     nextState.members[0].borrowedItems = [];
     vm.runInContext('hydrate(state); updateUI();', context);
+    assert.equal(get('search-members-input').value, '', 'hidden admin search does not hide own membership');
     assert.ok(get('catalog-grid').children[0].innerHTML.includes('disabled>Checked out'));
     nextState.members[0].borrowedItems = ['B1'];
     vm.runInContext('hydrate(state); updateUI();', context);

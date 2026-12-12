@@ -11,7 +11,7 @@ const get = id => { assert.ok(elements.has(id), `Missing HTML element ${id}`); r
 get('auth-form').reset = () => {
     for (const id of ['auth-email', 'auth-name', 'auth-password', 'auth-confirm']) get(id).value = '';
 };
-let signedIn = 0;
+let signedIn = 0, failWorkspace = false;
 const calls = [];
 const context = vm.createContext({
     document: { getElementById: get }, URLSearchParams,
@@ -23,7 +23,7 @@ const context = vm.createContext({
         if (route === 'register') return { email: fields.email };
         throw new Error(`Unexpected route ${route}`);
     },
-    onSignedIn: async () => { signedIn++; }
+    onSignedIn: async () => { if (failWorkspace) throw new Error('Library connection failed'); signedIn++; }
 });
 const source = fs.readFileSync('frontend/auth.js', 'utf8').replace(/^import .*;\r?\n/gm, '').replace('export function', 'function');
 vm.runInContext(source + '\ninitializeAuth(onSignedIn);', context);
@@ -43,5 +43,17 @@ vm.runInContext(source + '\ninitializeAuth(onSignedIn);', context);
     await get('auth-form').listeners.submit({ preventDefault() {} });
     assert.equal(signedIn, 2, 'existing accounts sign in using email and password');
     assert.equal(get('auth-screen').hidden, true);
+    get('auth-toggle').listeners.click();
+    get('auth-email').value = 'new-reader@example.com'; get('auth-name').value = 'Reader';
+    get('auth-password').value = get('auth-confirm').value = 'password-123';
+    failWorkspace = true;
+    await get('auth-form').listeners.submit({ preventDefault() {} });
+    assert.match(get('auth-message').textContent, /account was created/);
+    assert.equal(get('auth-email').value, 'new-reader@example.com');
+    assert.equal(get('auth-submit').textContent, 'Sign in');
+    failWorkspace = false;
+    get('auth-password').value = 'password-123';
+    await get('auth-form').listeners.submit({ preventDefault() {} });
+    assert.equal(calls.at(-1).route, 'login', 'retry uses login instead of trying to recreate the saved account');
     console.log('PASS: registration signs in immediately and existing accounts log in without verification.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
